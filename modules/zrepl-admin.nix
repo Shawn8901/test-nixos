@@ -1,4 +1,9 @@
-{ pkgs, lib, ... }:
+{
+  config,
+  pkgs,
+  lib,
+  ...
+}:
 let
   generate-zrepl-ssl = pkgs.writeShellScriptBin "generate-zrepl-ssl" ''
     name=$1
@@ -10,7 +15,12 @@ let
   '';
 in
 {
-  home-manager.sharedModules = [
-    { home.packages = [ generate-zrepl-ssl ]; }
-  ];
+  options.includes.zrepl-admin.enable = lib.mkEnableOption "Enable zrepl-admin configurations";
+
+  config = lib.mkIf (config.includes.zrepl-admin.enable) {
+
+    home-manager.sharedModules = [
+      { home.packages = [ generate-zrepl-ssl ]; }
+    ];
+  };
 }

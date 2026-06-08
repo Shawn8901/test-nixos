@@ -1,5 +1,6 @@
 {
-  self,
+  lib,
+  modulesPath,
   pkgs,
   config,
   ...
@@ -8,18 +9,21 @@
   imports = [
     ./hardware.nix
     ./impermanence.nix
+    "${modulesPath}/profiles/perlless.nix"
   ];
+  # We dont build fully perlless yet
+  system.forbiddenDependenciesRegexes = lib.mkForce [ ];
 
   includes = {
-    #   desktop.enable = true;
-    #   gaming.enable = true;
-    #   monitoree.enable = true;
-    #   perlless.enable = true;
-    #   printer.enable = true;
-    #   remote-builder.enable = true;
+    desktop.enable = true;
+    gaming.enable = true;
+    monitoree.enable = true;
+    printer.enable = true;
+    remote-builder.enable = true;
     zfs.enable = true;
-    #   zrepl.enable = true;
-    #   zrepl-admin.enable = true;
+    zrepl.enable = true;
+    zrepl-admin.enable = true;
+    managed-users.enable = true;
   };
 
   nixpkgs.config.allowUnfreePackages = [
@@ -27,40 +31,43 @@
     "makemkv"
   ];
 
-  home-manager.sharedModules = [
-    (
-      { pkgs, ... }:
-      {
-        home.packages = [
-          pkgs.keymapp
-          pkgs.portfolio
-          #pkgs.pytr
-          #fPkgs.jameica-fhs
-          pkgs.jameica
-          pkgs.makemkv
-          pkgs.libation
-          (pkgs.asunder.override { mp3Support = true; })
-          pkgs.deezer-enhanced
-        ];
+  home-manager = {
+    sharedModules = [
+      (
+        { pkgs, ... }:
+        {
+          home.packages = [
+            pkgs.keymapp
+            pkgs.portfolio
+            #pkgs.pytr
+            #fPkgs.jameica-fhs
+            pkgs.jameica
+            pkgs.makemkv
+            pkgs.libation
+            (pkgs.asunder.override { mp3Support = true; })
+            pkgs.deezer-enhanced
+          ];
 
-        programs.zsh.shellAliases =
-          let
-            mount_script =
-              path: credential:
-              "sudo mount -t cifs //tank.fritz.box/${path} /media/nas -o credentials=${credential},iocharset=utf8,uid=1000,gid=100,forcegid,forceuid,vers=3.0";
-          in
-          {
-            nas_mount = (mount_script "joerg" "/etc/samba/credentials_shawn");
-            nas_mount_ela = (mount_script "ela" "/etc/samba/credentials_ela");
-            nas_umount = "sudo umount /media/nas";
-          };
+          programs.zsh.shellAliases =
+            let
+              mount_script =
+                path: credential:
+                "sudo mount -t cifs //tank.fritz.box/${path} /media/nas -o credentials=${credential},iocharset=utf8,uid=1000,gid=100,forcegid,forceuid,vers=3.0";
+            in
+            {
+              nas_mount = (mount_script "joerg" "/etc/samba/credentials_shawn");
+              nas_mount_ela = (mount_script "ela" "/etc/samba/credentials_ela");
+              nas_umount = "sudo umount /media/nas";
+            };
 
-        systemd.user.tmpfiles.rules = [
-          "d /media/nas 0750"
-        ];
-      }
-    )
-  ];
+          systemd.user.tmpfiles.rules = [
+            "d /media/nas 0750"
+          ];
+        }
+      )
+    ];
+    users.shawn = { };
+  };
 
   sops = {
     defaultSopsFile = ./secrets.yaml;
@@ -113,8 +120,8 @@
         serve = {
           type = "tls";
           listen = ":8888";
-          ca = self.outPath + "/files/certs/zrepl/tank.crt";
-          cert = self.outPath + "/files/certs/zrepl/pointalpha.crt";
+          ca = ../../files/certs/zrepl/tank.crt;
+          cert = ../../files/certs/zrepl/pointalpha.crt;
           key = config.sops.secrets.zrepl.path;
           client_cns = [ "tank" ];
         };
